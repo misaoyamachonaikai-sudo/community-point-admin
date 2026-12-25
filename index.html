@@ -82,6 +82,7 @@
   .list-pt.redeem { color: var(--minus); }
   .empty { color: var(--ink-faint); font-size: 0.82rem; text-align: center; padding: 20px 0; }
   .notice { font-size: 0.74rem; color: var(--minus); text-align: center; margin-top: 6px; line-height: 1.6; }
+  .notice.ok { color: var(--plus); font-weight: 700; }
   .row2 { display: flex; gap: 10px; }
   .row2 > div { flex: 1; }
   .banner { background: var(--paper-deep); border: 1.4px solid var(--line); color: var(--ink); border-radius: 8px;
@@ -201,6 +202,7 @@
 <nav>
   <button data-tab="members" class="active">会員一覧</button>
   <button data-tab="qr">QR発行</button>
+  <button data-tab="grant">付与・紙の会員</button>
   <button data-tab="catalog">交換リスト管理</button>
   <button data-tab="requests">交換申請</button>
   <button data-tab="redeem">手動交換</button>
@@ -213,7 +215,7 @@
     <div class="card">
       <h2>会員一覧とポイント</h2>
       <div id="member-list"><div class="empty">まだ会員が登録されていません</div></div>
-      <p class="hint">会員登録は住民が自分で行います(住民用アプリから)。名前はGoogleスプレッドシートで確認できます。</p>
+      <p class="hint">会員登録は住民が自分で行います(住民用アプリから)。紙で参加する方の番号は「付与・紙の会員」タブで発行できます。氏名はこのスプレッドシートには入れない運用です。</p>
     </div>
   </section>
 
@@ -227,15 +229,22 @@
     </div>
     <div class="card">
       <h2>氏名登録用Googleフォームのリンク</h2>
-      <p class="hint" style="margin-top:0;">住民が会員登録した直後に「氏名を登録する」ボタンから開くリンクです。氏名と会員番号は、活動記録・景品交換用のこのスプレッドシートとは別の場所(Googleフォームの回答シート)で管理されます。<br>
+      <p class="hint" style="margin-top:0;">氏名登録フォームのリンクです。景品を総会などで直接お渡しする運用なら、氏名は不要なので「任意」のままでかまいません。氏名と会員番号は、活動記録・景品交換用のこのスプレッドシートとは別の場所(Googleフォームの回答シート)で管理されます。<br>
       Googleフォームの「送信」メニュー→リンクのアイコン→「事前入力したURLを取得」から、会員番号を入れる質問に仮の値を入れて生成し、そのURL中の仮の値の部分だけを <code>{CODE}</code> に置き換えて貼り付けてください。</p>
       <input id="name-form-url" placeholder="https://docs.google.com/forms/d/e/xxxx/viewform?usp=pp_url&amp;entry.123456={CODE}">
       <button class="btn ghost" id="save-nameform-btn">このURLを保存する</button>
       <p class="hint" id="nameform-save-hint"></p>
+      <label for="name-form-required">氏名登録の扱い</label>
+      <select id="name-form-required">
+        <option value="0">任意(登録しなくてもアプリを使える。設定タブに案内だけ出る)</option>
+        <option value="1">必須(会員登録の直後に案内画面が出て、登録するまで先に進めない)</option>
+      </select>
+      <button class="btn ghost" id="save-name-required-btn">この設定を保存する</button>
+      <p class="hint" id="name-required-hint"></p>
     </div>
     <div class="card">
       <h2>氏名登録の自動確認(強く推奨)</h2>
-      <p class="hint" style="margin-top:0;">これを設定すると、住民が氏名フォームを送信した瞬間に、このアプリ側で「氏名登録済み」として自動的に確認されるようになります。設定するまでは、住民は氏名を登録するまでアプリ本体(活動記録など)に進めません。<br>
+      <p class="hint" style="margin-top:0;">これを設定すると、住民が氏名フォームを送信した瞬間に、このアプリ側で「氏名登録済み」として自動的に確認されるようになります。上の「氏名登録の扱い」を「必須」にしている場合は、これを設定するまで、住民は氏名を登録するまでアプリ本体(活動記録など)に進めません。<br>
       氏名そのものはこのスプレッドシートには一切送られません。「会員番号」と「登録できた」という印だけがやり取りされます。</p>
       <button class="btn ghost" id="get-callback-setup-btn">設定用コードを発行する</button>
       <div id="callback-setup-result" style="display:none;margin-top:14px;">
@@ -280,7 +289,55 @@
     </div>
   </section>
 
+  <section id="grant">
+    <div class="card">
+      <h2>紙で参加する人の会員番号を発行</h2>
+      <p class="hint" style="margin-top:0;">スマホを使わずに紙で参加する方のために、管理者が会員番号をまとめて発行します。氏名・住所は紙の名簿で管理してください(このアプリには入りません)。発行した番号は、下の「まとめて付与」でポイントを付けたり、「手動交換」で景品と交換するときに使います。</p>
+      <label for="paper-count">発行する人数</label>
+      <input id="paper-count" type="number" min="1" max="100" step="1" value="1">
+      <button class="btn" id="paper-issue-btn">会員番号を発行する</button>
+      <p class="notice" id="paper-result"></p>
+    </div>
+    <div class="card">
+      <h2>ポイントをまとめて付与</h2>
+      <p class="hint" style="margin-top:0;">QRコードを読めない活動(見守り・立ち番など)や、紙で参加する方の分を、役員の判断でまとめて付けるときに使います。付けた内容は住民のポイント履歴に、ここで入力した「活動内容」のとおりに表示されます。付与の基準は、役員会などで決めて記録に残しておくことをおすすめします。</p>
+      <label for="grant-numbers">会員番号(カンマや空白で区切る。範囲は 10-15 のように書けます)</label>
+      <input id="grant-numbers" placeholder="例:3, 5, 10-15" inputmode="text" autocomplete="off">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+        <button type="button" class="btn ghost" id="grant-fill-paper" style="margin:0;width:auto;padding:8px 12px;font-size:0.8rem;">紙の会員をすべて入れる</button>
+        <button type="button" class="btn ghost" id="grant-fill-all" style="margin:0;width:auto;padding:8px 12px;font-size:0.8rem;">全員を入れる</button>
+        <button type="button" class="btn ghost" id="grant-fill-clear" style="margin:0;width:auto;padding:8px 12px;font-size:0.8rem;">クリア</button>
+      </div>
+      <label for="grant-label">活動内容</label>
+      <input id="grant-label" placeholder="例:登校の見守り(2学期分)">
+      <div class="row2">
+        <div><label for="grant-points">1人あたりのポイント</label><input id="grant-points" type="number" min="1" step="1" value="1"></div>
+        <div><label for="grant-date">日付</label><input id="grant-date" type="date"></div>
+      </div>
+      <p class="hint" id="grant-preview"></p>
+      <button class="btn" id="grant-btn">付与する</button>
+      <p class="notice" id="grant-notice"></p>
+    </div>
+    <div class="card">
+      <h2>最近のまとめて付与(取り消せます)</h2>
+      <p class="hint" style="margin-top:0;">間違えて付与したときは、ここから取り消せます。すでにそのポイントを使ってしまった会員がいる場合は、取り消せません。</p>
+      <div id="grant-history"><div class="empty">まだありません</div></div>
+    </div>
+  </section>
+
   <section id="catalog">
+    <div class="card">
+      <h2>景品交換の受付方式</h2>
+      <p class="hint" style="margin-top:0;">景品をお渡しする場(総会など)に合わせて切り替えます。<b>「対面で交換」</b>にすると、住民がスマホの画面を役員に見せて「交換を確定する」を押した時点で、ポイントが引かれて交換が完了します(後から管理者が処理する必要はありません)。</p>
+      <select id="redeem-mode-select">
+        <option value="closed">受付しない(住民は交換リストを見るだけ)</option>
+        <option value="inperson">対面で交換(総会などで、その場で確定)</option>
+        <option value="request">申請方式(住民が申請→係が後で「渡した」で完了)</option>
+      </select>
+      <button class="btn ghost" id="save-redeem-mode-btn">この方式を保存する</button>
+      <p class="hint" id="redeem-mode-hint"></p>
+      <p class="hint">対面で交換にしている間は、住民が自宅からでも交換できてしまいます。交換の場が終わったら、必ず「受付しない」に戻してください。</p>
+    </div>
     <div class="card">
       <h2>交換リストに景品を追加</h2>
       <label for="catalog-label">景品名</label>
@@ -288,7 +345,7 @@
       <label for="catalog-points">必要ポイント</label>
       <input id="catalog-points" type="number" min="1" value="1">
       <button class="btn" id="add-catalog-btn">追加する</button>
-      <p class="hint">ここに追加した景品は、住民用アプリの「交換リスト」タブに表示され、住民が交換を申請できます。</p>
+      <p class="hint">ここに追加した景品は、住民用アプリの「交換リスト」タブに表示されます(交換できるかどうかは、上の「受付方式」で決まります)。</p>
     </div>
     <div class="card">
       <h2>登録済みの交換リスト</h2>
@@ -299,7 +356,7 @@
   <section id="requests">
     <div class="card">
       <h2>住民からの交換申請</h2>
-      <p class="hint" style="margin-top:0;">住民アプリから申請された景品交換です。品物を渡したら「渡した」を押して完了にしてください。</p>
+      <p class="hint" style="margin-top:0;">受付方式を「申請方式」にしているときに、住民アプリから申請された景品交換です。品物を渡したら「渡した」を押して完了にしてください。(「対面で交換」では、ここには何も出ません。)</p>
       <div id="requests-list"><div class="empty">申請はありません</div></div>
     </div>
   </section>
@@ -307,9 +364,10 @@
   <section id="redeem">
     <div class="card">
       <h2>ポイントを日用品と交換(その場で手動処理)</h2>
-      <p class="hint" style="margin-top:0;">住民アプリを使わず、係の人がその場で直接交換処理をしたい場合はこちら。</p>
+      <p class="hint" style="margin-top:0;">紙の会員の分や、住民アプリを使わずに係の人がその場で直接交換処理をしたい場合はこちら。受付方式の設定に関係なく使えます。会員証の番号を入力すると、残高が表示されます。</p>
       <label for="redeem-number">会員番号</label>
-      <select id="redeem-number"></select>
+      <input id="redeem-number" type="number" inputmode="numeric" min="1" placeholder="会員証の番号を入力">
+      <p class="hint" id="redeem-balance" style="margin:6px 0 0;"></p>
       <label for="redeem-catalog-select">交換する品物</label>
       <select id="redeem-catalog-select"></select>
       <input id="redeem-label" placeholder="品物名を入力してください" style="display:none;margin-top:8px;">
@@ -317,8 +375,16 @@
         <div><label for="redeem-points">必要ポイント</label><input id="redeem-points" type="number" min="1" value="1"></div>
         <div><label for="redeem-date">日付</label><input id="redeem-date" type="date"></div>
       </div>
-      <button class="btn" id="add-redeem-btn">交換する</button>
+      <button class="btn" id="add-redeem-btn">内容を確認する</button>
       <p class="notice" id="redeem-notice"></p>
+      <div id="redeem-confirm" style="display:none;margin-top:12px;padding:14px;border:2px solid var(--border, #ddd);border-radius:12px;">
+        <div id="redeem-confirm-text" style="line-height:1.8;font-weight:700;"></div>
+        <p class="hint" style="margin:6px 0 10px;">確定すると取り消せません。相手と品物をもう一度確認してください。</p>
+        <div class="row2">
+          <button class="btn" id="redeem-confirm-btn">確定する</button>
+          <button class="btn" id="redeem-back-btn" style="background:#eee;color:#333;">戻る</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -341,6 +407,8 @@ let log = [];
 let templates = [];
 let catalog = [];
 let redemptions = [];
+let redeemMode = 'closed';
+let nameFormRequired = false;
 let adminPassword = '';
 
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -519,6 +587,10 @@ async function loadPublicConfig() {
     catalog = pub.catalog || [];
     document.getElementById('resident-url').value = pub.residentUrl || '';
     document.getElementById('name-form-url').value = pub.nameFormUrl || '';
+    redeemMode = pub.redeemMode || 'closed';
+    nameFormRequired = !!pub.nameFormRequired;
+    document.getElementById('redeem-mode-select').value = redeemMode;
+    document.getElementById('name-form-required').value = nameFormRequired ? '1' : '0';
     const qrValidMinutes = pub.qrValidMinutes || 360;
     document.getElementById('qr-valid-minutes').value = qrValidMinutes;
     document.getElementById('qr-valid-minutes-info').textContent =
@@ -548,6 +620,8 @@ async function loadAdminData() {
     renderNumberSelects();
     renderLog();
     renderRequests();
+    renderGrantHistory();
+    updateGrantPreview();
   } catch (e) {
     alert('データの読み込みに失敗しました。(' + (e && e.message ? e.message : '通信エラー') + ')');
   }
@@ -583,13 +657,19 @@ function renderCatalogManage() {
   });
 }
 
+// 会員の状態の表示。紙の会員(アプリにログインしない人)・氏名登録済み・(氏名が必須の場合のみ)氏名未登録
+function memberBadge_(m) {
+  if (m.hasLogin === false) return '<span class="name-status ok">紙の会員</span>';
+  if (m.nameRegistered) return '<span class="name-status ok">氏名登録済み</span>';
+  return nameFormRequired ? '<span class="name-status pending">氏名未登録</span>' : '';
+}
 function renderMemberList() {
   const el = document.getElementById('member-list');
   if (members.length === 0) { el.innerHTML = '<div class="empty">まだ会員が登録されていません</div>'; return; }
   const sorted = [...members].sort((a, b) => Number(a.number) - Number(b.number));
   el.innerHTML = sorted.map(m => `
     <div class="member-row">
-      <span>No.${m.number} ${m.nameRegistered ? '<span class="name-status ok">氏名登録済み</span>' : '<span class="name-status pending">氏名未登録</span>'}</span>
+      <span>No.${m.number} ${memberBadge_(m)}</span>
       <span class="member-points">
         <span class="stamp-num">${pointsFor(m.number)}pt</span>
         <button class="del-btn" data-num="${m.number}">削除</button>
@@ -635,10 +715,7 @@ function applyRedeemCatalogSelection_() {
 document.getElementById('redeem-catalog-select').addEventListener('change', applyRedeemCatalogSelection_);
 
 function renderNumberSelects() {
-  const opts = members.length
-    ? members.map(m => `<option value="${m.number}">No.${m.number}(${pointsFor(m.number)}pt)</option>`).join('')
-    : '<option value="">会員がいません</option>';
-  document.getElementById('redeem-number').innerHTML = opts;
+  updateRedeemBalance_();
 }
 
 function renderLog() {
@@ -883,24 +960,306 @@ document.getElementById('add-catalog-btn').addEventListener('click', async () =>
 
 // ---- 手動交換 ----
 document.getElementById('redeem-date').value = todayStr();
-document.getElementById('add-redeem-btn').addEventListener('click', async () => {
-  const number = parseInt(document.getElementById('redeem-number').value, 10);
-  const label = document.getElementById('redeem-label').value.trim();
-  const points = parseInt(document.getElementById('redeem-points').value, 10);
-  const date = document.getElementById('redeem-date').value || todayStr();
-  const notice = document.getElementById('redeem-notice');
-  notice.textContent = '';
-  if (!number || !label || !points || points <= 0) { alert('会員番号・品物・必要ポイント数を確認してください。'); return; }
-  const balance = pointsFor(number);
-  if (balance < points) { notice.textContent = `ポイントが足りません(現在 ${balance}pt / 必要 ${points}pt)`; return; }
-  const res = await apiPost({ action: 'addRedeem', number, label, points, date, passcode: adminPassword });
-  if (!res.ok) { notice.textContent = res.error === 'insufficient_points' ? 'ポイントが足りません。' : '交換に失敗しました。'; return; }
-  document.getElementById('redeem-catalog-select').value = '';
-  document.getElementById('redeem-label').value = '';
-  document.getElementById('redeem-points').value = 1;
-  applyRedeemCatalogSelection_();
-  await loadAdminData();
+let redeemRequestId_ = '';
+function newRequestId_() {
+  return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+}
+function updateRedeemBalance_() {
+  const el = document.getElementById('redeem-balance');
+  const raw = document.getElementById('redeem-number').value;
+  if (!raw) { el.textContent = ''; return; }
+  const n = parseInt(raw, 10);
+  const m = members.find(x => Number(x.number) === n);
+  el.textContent = m ? `No.${n} の残高:${pointsFor(n)}pt` : `No.${n} は登録されていません`;
+}
+document.getElementById('redeem-number').addEventListener('input', () => {
+  updateRedeemBalance_();
+  document.getElementById('redeem-confirm').style.display = 'none';
+  setNotice_(document.getElementById('redeem-notice'), '', false);
 });
+function readRedeemForm_() {
+  return {
+    number: parseInt(document.getElementById('redeem-number').value, 10),
+    label: document.getElementById('redeem-label').value.trim(),
+    points: parseInt(document.getElementById('redeem-points').value, 10),
+    date: document.getElementById('redeem-date').value || todayStr()
+  };
+}
+document.getElementById('add-redeem-btn').addEventListener('click', () => {
+  const f = readRedeemForm_();
+  const notice = document.getElementById('redeem-notice');
+  setNotice_(notice, '', false);
+  if (!f.number || !f.label || !f.points || f.points <= 0) { setNotice_(notice, '会員番号・品物・必要ポイント数を確認してください。', false); return; }
+  if (!members.find(x => Number(x.number) === f.number)) { setNotice_(notice, `No.${f.number} は登録されていません。番号を確認してください。`, false); return; }
+  const balance = pointsFor(f.number);
+  if (balance < f.points) { setNotice_(notice, `ポイントが足りません(現在 ${balance}pt / 必要 ${f.points}pt)`, false); return; }
+  redeemRequestId_ = newRequestId_();
+  document.getElementById('redeem-confirm-text').innerHTML =
+    `No.${f.number} の人に「${escapeHtml(f.label)}」を渡します。<br>${f.points}pt を使います(${balance}pt → ${balance - f.points}pt)`;
+  document.getElementById('redeem-confirm').style.display = 'block';
+});
+document.getElementById('redeem-back-btn').addEventListener('click', () => {
+  document.getElementById('redeem-confirm').style.display = 'none';
+});
+document.getElementById('redeem-confirm-btn').addEventListener('click', async () => {
+  const f = readRedeemForm_();
+  const notice = document.getElementById('redeem-notice');
+  const btn = document.getElementById('redeem-confirm-btn');
+  btn.disabled = true;
+  try {
+    const res = await apiPost({ action: 'addRedeem', number: f.number, label: f.label, points: f.points, date: f.date, requestId: redeemRequestId_, passcode: adminPassword });
+    document.getElementById('redeem-confirm').style.display = 'none';
+    if (!res.ok) {
+      const msg = { insufficient_points: 'ポイントが足りません。', member_not_found: 'その会員番号は登録されていません。', busy: '混み合っています。少し待ってからもう一度押してください。' }[res.error] || '交換に失敗しました。';
+      setNotice_(notice, msg, false);
+      return;
+    }
+    setNotice_(notice, `交換しました:No.${f.number} / ${f.label}(${f.points}pt)。残り ${res.balance}pt。次の方の番号を入力してください。`, true);
+    document.getElementById('redeem-number').value = '';
+    document.getElementById('redeem-catalog-select').value = '';
+    document.getElementById('redeem-label').value = '';
+    document.getElementById('redeem-points').value = 1;
+    applyRedeemCatalogSelection_();
+    await loadAdminData();
+    updateRedeemBalance_();
+  } catch (err) {
+    setNotice_(notice, '通信できませんでした。もう一度「確定する」を押してください(二重には引かれません)。', false);
+    document.getElementById('redeem-confirm').style.display = 'block';
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// ---- 景品交換の受付方式 ----
+const REDEEM_MODE_TEXT = {
+  closed: '現在は「受付しない」です。住民は交換リストを見るだけです。',
+  inperson: '現在は「対面で交換」です。住民は、自分のスマホで景品を選んで「交換を確定する」を押すと、その場で交換が完了します。交換の場が終わったら「受付しない」に戻してください。',
+  request: '現在は「申請方式」です。住民が申請した交換は「交換申請」タブに届きます。'
+};
+document.getElementById('save-redeem-mode-btn').addEventListener('click', async () => {
+  const mode = document.getElementById('redeem-mode-select').value;
+  const hint = document.getElementById('redeem-mode-hint');
+  const btn = document.getElementById('save-redeem-mode-btn');
+  btn.disabled = true;
+  try {
+    const res = await apiPost({ action: 'setRedeemMode', mode, passcode: adminPassword });
+    if (res.ok) {
+      redeemMode = mode;
+      hint.textContent = '保存しました。' + REDEEM_MODE_TEXT[mode];
+      hint.className = 'hint';
+    } else {
+      hint.textContent = '保存に失敗しました。' + (res.error === 'password' ? '(管理者パスワードをご確認ください)' : '');
+      hint.className = 'hint error';
+    }
+  } catch (e) {
+    hint.textContent = '通信に失敗しました。';
+    hint.className = 'hint error';
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// ---- 氏名登録の必須/任意 ----
+document.getElementById('save-name-required-btn').addEventListener('click', async () => {
+  const required = document.getElementById('name-form-required').value === '1';
+  const hint = document.getElementById('name-required-hint');
+  const btn = document.getElementById('save-name-required-btn');
+  btn.disabled = true;
+  try {
+    const res = await apiPost({ action: 'setNameFormRequired', required, passcode: adminPassword });
+    if (res.ok) {
+      nameFormRequired = required;
+      hint.textContent = required ? '保存しました。氏名登録は「必須」です。' : '保存しました。氏名登録は「任意」です。';
+      hint.className = 'hint';
+      renderMemberList();
+    } else {
+      hint.textContent = '保存に失敗しました。';
+      hint.className = 'hint error';
+    }
+  } catch (e) {
+    hint.textContent = '通信に失敗しました。';
+    hint.className = 'hint error';
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// 通知欄の表示。成功は緑、エラーは赤
+function setNotice_(el, text, ok) {
+  el.textContent = text;
+  el.className = ok ? 'notice ok' : 'notice';
+}
+
+// ---- 紙の会員の代理登録(番号の発行) ----
+document.getElementById('paper-issue-btn').addEventListener('click', async () => {
+  const count = parseInt(document.getElementById('paper-count').value, 10);
+  const notice = document.getElementById('paper-result');
+  setNotice_(notice, '', false);
+  if (!count || count < 1 || count > 100) { setNotice_(notice, '人数は1〜100の間で入力してください。', false); return; }
+  if (!confirm(count + '人分の会員番号を発行します。よろしいですか?')) return;
+  const btn = document.getElementById('paper-issue-btn');
+  btn.disabled = true;
+  try {
+    const res = await apiPost({ action: 'adminAddMembers', count, passcode: adminPassword });
+    if (res.ok) {
+      const nums = res.numbers || [];
+      setNotice_(notice, '発行しました:' + (nums.length > 1 ? 'No.' + nums[0] + ' 〜 No.' + nums[nums.length - 1] : 'No.' + nums[0]) + '(' + nums.length + '人分)。紙の名簿に、氏名と会員番号を対応させて控えてください。', true);
+      await loadAdminData();
+    } else {
+      setNotice_(notice, res.error === 'password' ? '管理者パスワードをご確認ください。' : '発行に失敗しました。', false);
+    }
+  } catch (e) {
+    setNotice_(notice, '通信に失敗しました。もう一度お試しください。', false);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// ---- ポイントのまとめて付与 ----
+// 「3, 5, 10-15」のような入力を、会員番号の一覧に直す(全角数字・全角ハイフンも受け付ける)
+function parseMemberNumbers_(text) {
+  const norm = String(text || '')
+    .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[ー−–〜~～]/g, '-');
+  const tokens = norm.split(/[,\s、，]+/).filter(Boolean);
+  const set = new Set();
+  const bad = [];
+  tokens.forEach(t => {
+    let m;
+    if ((m = /^(\d+)$/.exec(t))) { set.add(Number(m[1])); }
+    else if ((m = /^(\d+)-(\d+)$/.exec(t))) {
+      let a = Number(m[1]), b = Number(m[2]);
+      if (a > b) { const tmp = a; a = b; b = tmp; }
+      if (b - a > 500) bad.push(t); else for (let n = a; n <= b; n++) set.add(n);
+    } else { bad.push(t); }
+  });
+  return { numbers: Array.from(set).sort((x, y) => x - y), bad };
+}
+function compactNumbers_(nums) {
+  // 連番は 10〜15 のようにまとめて表示する
+  const out = [];
+  let i = 0;
+  while (i < nums.length) {
+    let j = i;
+    while (j + 1 < nums.length && nums[j + 1] === nums[j] + 1) j++;
+    out.push(j - i >= 2 ? nums[i] + '〜' + nums[j] : nums.slice(i, j + 1).join(', '));
+    i = j + 1;
+  }
+  return out.join(', ');
+}
+function updateGrantPreview() {
+  const el = document.getElementById('grant-preview');
+  const { numbers, bad } = parseMemberNumbers_(document.getElementById('grant-numbers').value);
+  const points = parseInt(document.getElementById('grant-points').value, 10);
+  if (bad.length) { el.textContent = '読み取れない入力があります:' + bad.join(' / '); el.className = 'hint error'; return; }
+  if (numbers.length === 0) { el.textContent = '会員番号を入力してください。'; el.className = 'hint'; return; }
+  const known = new Set(members.map(m => Number(m.number)));
+  const unknown = numbers.filter(n => !known.has(n));
+  if (unknown.length) { el.textContent = '存在しない会員番号があります:' + compactNumbers_(unknown); el.className = 'hint error'; return; }
+  const total = points > 0 ? numbers.length * points : 0;
+  el.textContent = '対象 ' + numbers.length + '人(No.' + compactNumbers_(numbers) + ')' + (points > 0 ? ' / 各 ' + points + 'pt / 合計 ' + total + 'pt' : '');
+  el.className = 'hint';
+}
+['grant-numbers', 'grant-points'].forEach(id => document.getElementById(id).addEventListener('input', updateGrantPreview));
+document.getElementById('grant-date').value = todayStr();
+document.getElementById('grant-fill-paper').addEventListener('click', () => {
+  const nums = members.filter(m => m.hasLogin === false).map(m => Number(m.number)).sort((a, b) => a - b);
+  document.getElementById('grant-numbers').value = compactNumbers_(nums).replace(/〜/g, '-');
+  updateGrantPreview();
+});
+document.getElementById('grant-fill-all').addEventListener('click', () => {
+  const nums = members.map(m => Number(m.number)).sort((a, b) => a - b);
+  document.getElementById('grant-numbers').value = compactNumbers_(nums).replace(/〜/g, '-');
+  updateGrantPreview();
+});
+document.getElementById('grant-fill-clear').addEventListener('click', () => {
+  document.getElementById('grant-numbers').value = '';
+  updateGrantPreview();
+});
+document.getElementById('grant-btn').addEventListener('click', async () => {
+  const notice = document.getElementById('grant-notice');
+  setNotice_(notice, '', false);
+  const { numbers, bad } = parseMemberNumbers_(document.getElementById('grant-numbers').value);
+  const label = document.getElementById('grant-label').value.trim();
+  const points = parseInt(document.getElementById('grant-points').value, 10);
+  const date = document.getElementById('grant-date').value || todayStr();
+  if (bad.length) { notice.textContent = '会員番号に読み取れない入力があります:' + bad.join(' / '); return; }
+  if (numbers.length === 0) { notice.textContent = '会員番号を入力してください。'; return; }
+  if (!label) { notice.textContent = '活動内容を入力してください。'; return; }
+  if (label.length > 60) { notice.textContent = '活動内容は60文字以内にしてください。'; return; }
+  if (!points || points < 1 || points > 10000) { notice.textContent = 'ポイントは1〜10000の整数で入力してください。'; return; }
+  const known = new Set(members.map(m => Number(m.number)));
+  const unknown = numbers.filter(n => !known.has(n));
+  if (unknown.length) { notice.textContent = '存在しない会員番号があります:' + compactNumbers_(unknown); return; }
+  if (!confirm('次の内容で付与します。よろしいですか?\n\n活動内容:' + label + '\n対象:' + numbers.length + '人(No.' + compactNumbers_(numbers) + ')\n1人あたり:' + points + 'pt(合計 ' + (numbers.length * points) + 'pt)')) return;
+  const btn = document.getElementById('grant-btn');
+  btn.disabled = true;
+  try {
+    const res = await apiPost({ action: 'grantPoints', numbers, label, points, date, passcode: adminPassword });
+    if (res.ok) {
+      setNotice_(notice, res.count + '人に ' + points + 'pt ずつ付与しました(' + label + ')。', true);
+      document.getElementById('grant-numbers').value = '';
+      document.getElementById('grant-label').value = '';
+      document.getElementById('grant-points').value = 1;
+      await loadAdminData();
+    } else if (res.error === 'unknown_members') {
+      notice.textContent = '存在しない会員番号があるため、付与しませんでした:' + compactNumbers_(res.numbers || []);
+    } else if (res.error === 'password') {
+      notice.textContent = '管理者パスワードをご確認ください。';
+    } else if (res.error === 'busy') {
+      notice.textContent = '混み合っています。付与されたか確認してから、もう一度お試しください(下の「最近のまとめて付与」で確認できます)。';
+    } else {
+      notice.textContent = '付与に失敗しました。';
+    }
+  } catch (e) {
+    // 通信が切れた場合は、サーバー側で付与済みの可能性がある。二重に付けないよう、確認を促す。
+    notice.textContent = '通信に失敗しました。付与されたかどうかを、下の「最近のまとめて付与」で確認してください(二重に付与しないようご注意ください)。';
+    loadAdminData();
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// 「まとめて付与」の履歴(取り消し用)。ログは記録順に並んでいるので、新しいものから10件まで表示する。
+function renderGrantHistory() {
+  const el = document.getElementById('grant-history');
+  const map = new Map();
+  log.forEach(e => {
+    if (!e.batch) return;
+    if (!map.has(e.batch)) map.set(e.batch, { batch: e.batch, label: e.label, points: e.points, date: e.date, numbers: [] });
+    map.get(e.batch).numbers.push(Number(e.number));
+  });
+  const batches = Array.from(map.values()).reverse().slice(0, 10);
+  if (batches.length === 0) { el.innerHTML = '<div class="empty">まだありません</div>'; return; }
+  el.innerHTML = batches.map(b => {
+    const nums = b.numbers.slice().sort((x, y) => x - y);
+    return `<div class="req-row">
+      <span><div>${escapeHtml(b.label)}</div><div class="list-sub">${escapeHtml(String(b.date || '').slice(0, 10))} ・ ${nums.length}人 × ${b.points}pt ・ No.${compactNumbers_(nums)}</div></span>
+      <span class="req-actions"><button class="reject" data-undo="${escapeHtml(b.batch)}">取り消す</button></span>
+    </div>`;
+  }).join('');
+  el.querySelectorAll('[data-undo]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('この付与を取り消しますか?付けたポイントが、全員分なくなります。')) return;
+      btn.disabled = true;
+      try {
+        const res = await apiPost({ action: 'undoGrant', batchId: btn.dataset.undo, passcode: adminPassword });
+        if (res.ok) {
+          setNotice_(document.getElementById('grant-notice'), '取り消しました(' + res.count + '件)。', true);
+        } else if (res.error === 'balance_negative') {
+          alert('すでにポイントを使った会員がいるため、取り消せません。(No.' + compactNumbers_(res.numbers || []) + ')');
+        } else if (res.error === 'not_found') {
+          alert('すでに取り消されているか、見つかりませんでした。');
+        } else {
+          alert('取り消しに失敗しました。');
+        }
+      } catch (e) {
+        alert('通信に失敗しました。');
+      }
+      await loadAdminData();
+    });
+  });
+}
 
 // ---- Tabs ----
 document.querySelectorAll('nav button[data-tab]').forEach(btn => {
