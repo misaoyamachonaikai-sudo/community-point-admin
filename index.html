@@ -92,7 +92,6 @@
   .status-tag.pending { background: var(--pending-bg); color: var(--pending); }
   .name-status { font-size: 0.68rem; font-weight: 700; padding: 3px 8px; border-radius: 20px; white-space: nowrap; margin-left: 6px; }
   .name-status.ok { background: var(--plus-bg); color: var(--plus); }
-  .name-status.pending { background: var(--pending-bg); color: var(--pending); }
 
   #qr-preview { display: flex; justify-content: center; margin: 16px 0; padding: 16px; background: #fff;
     border: 1.4px solid var(--line); border-radius: 8px; }
@@ -108,7 +107,6 @@
   .req-row { align-items: flex-start; }
   .req-actions { display: flex; gap: 6px; }
   .req-actions button { font-size: 0.74rem; padding: 7px 11px; border-radius: 6px; font-family: inherit; cursor: pointer; }
-  .req-actions .approve { background: var(--plus); border: none; color: #fff; font-weight: 700; }
   .req-actions .reject { background: transparent; border: 1.4px solid var(--line); color: var(--ink-soft); }
 
   a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -204,7 +202,6 @@
   <button data-tab="qr">QR発行</button>
   <button data-tab="grant">付与・紙の会員</button>
   <button data-tab="catalog">交換リスト管理</button>
-  <button data-tab="requests">交換申請</button>
   <button data-tab="redeem">手動交換</button>
   <button data-tab="history">ポイント履歴</button>
 </nav>
@@ -226,34 +223,6 @@
       <input id="resident-url" placeholder="https://...(住民用アプリのリンク)">
       <button class="btn ghost" id="save-url-btn">このURLを保存する</button>
       <p class="hint" id="url-save-hint"></p>
-    </div>
-    <div class="card">
-      <h2>氏名登録用Googleフォームのリンク</h2>
-      <p class="hint" style="margin-top:0;">氏名登録フォームのリンクです。景品を総会などで直接お渡しする運用なら、氏名は不要なので「任意」のままでかまいません。氏名と会員番号は、活動記録・景品交換用のこのスプレッドシートとは別の場所(Googleフォームの回答シート)で管理されます。<br>
-      Googleフォームの「送信」メニュー→リンクのアイコン→「事前入力したURLを取得」から、会員番号を入れる質問に仮の値を入れて生成し、そのURL中の仮の値の部分だけを <code>{CODE}</code> に置き換えて貼り付けてください。</p>
-      <input id="name-form-url" placeholder="https://docs.google.com/forms/d/e/xxxx/viewform?usp=pp_url&amp;entry.123456={CODE}">
-      <button class="btn ghost" id="save-nameform-btn">このURLを保存する</button>
-      <p class="hint" id="nameform-save-hint"></p>
-      <label for="name-form-required">氏名登録の扱い</label>
-      <select id="name-form-required">
-        <option value="0">任意(登録しなくてもアプリを使える。設定タブに案内だけ出る)</option>
-        <option value="1">必須(会員登録の直後に案内画面が出て、登録するまで先に進めない)</option>
-      </select>
-      <button class="btn ghost" id="save-name-required-btn">この設定を保存する</button>
-      <p class="hint" id="name-required-hint"></p>
-    </div>
-    <div class="card">
-      <h2>氏名登録の自動確認(強く推奨)</h2>
-      <p class="hint" style="margin-top:0;">これを設定すると、住民が氏名フォームを送信した瞬間に、このアプリ側で「氏名登録済み」として自動的に確認されるようになります。上の「氏名登録の扱い」を「必須」にしている場合は、これを設定するまで、住民は氏名を登録するまでアプリ本体(活動記録など)に進めません。<br>
-      氏名そのものはこのスプレッドシートには一切送られません。「会員番号」と「登録できた」という印だけがやり取りされます。</p>
-      <button class="btn ghost" id="get-callback-setup-btn">設定用コードを発行する</button>
-      <div id="callback-setup-result" style="display:none;margin-top:14px;">
-        <p class="hint" style="margin-top:0;">氏名登録用Googleフォームを編集画面で開き、右上の縦三点メニュー→「スクリプト エディタ」を開いて、次のコードを全部貼り付けてください(既存のコードがあれば置き換えてOK)。</p>
-        <textarea id="callback-setup-code" readonly style="width:100%;min-height:220px;font-family:monospace;font-size:0.82rem;"></textarea>
-        <button type="button" class="btn ghost" id="copy-callback-code-btn" style="margin-top:8px;">コードをコピー</button>
-        <p class="hint">貼り付けたら、左側の時計アイコン(トリガー)を開き、「トリガーを追加」→ 実行する関数「onFormSubmit」、イベントの種類「フォーム送信時」を選んで保存してください。保存時にGoogleアカウントの承認を求められるので、許可してください。</p>
-        <p class="hint" id="callback-setup-hint"></p>
-      </div>
     </div>
     <div class="card">
       <h2>QRコードの有効期限</h2>
@@ -282,6 +251,14 @@
         <button class="btn ghost" id="print-qr-btn">印刷する</button>
         <button class="btn ghost" id="save-qr-btn">画像として保存</button>
       </div>
+      <button class="btn ghost" id="end-qr-btn" style="display:none;">このQRコードを終了する</button>
+      <p class="notice" id="qr-end-notice"></p>
+    </div>
+    <div class="card">
+      <h2>発行中のQRコードを、すべて終了する</h2>
+      <p class="hint" style="margin-top:0;">読み取る人がいなくなったら押してください。いままでに発行したQRコードが、その場で使えなくなります(期限を待つ必要はありません)。すでに記録した分は、そのまま残ります。</p>
+      <button class="btn ghost" id="end-all-qr-btn">発行中のQRコードをすべて終了する</button>
+      <p class="notice" id="qr-end-all-notice"></p>
     </div>
     <div class="card">
       <h2>よく使う活動(保存済み)</h2>
@@ -332,7 +309,6 @@
       <select id="redeem-mode-select">
         <option value="closed">受付しない(住民は交換リストを見るだけ)</option>
         <option value="inperson">対面で交換(総会などで、その場で確定)</option>
-        <option value="request">申請方式(住民が申請→係が後で「渡した」で完了)</option>
       </select>
       <button class="btn ghost" id="save-redeem-mode-btn">この方式を保存する</button>
       <p class="hint" id="redeem-mode-hint"></p>
@@ -353,13 +329,7 @@
     </div>
   </section>
 
-  <section id="requests">
-    <div class="card">
-      <h2>住民からの交換申請</h2>
-      <p class="hint" style="margin-top:0;">受付方式を「申請方式」にしているときに、住民アプリから申請された景品交換です。品物を渡したら「渡した」を押して完了にしてください。(「対面で交換」では、ここには何も出ません。)</p>
-      <div id="requests-list"><div class="empty">申請はありません</div></div>
-    </div>
-  </section>
+
 
   <section id="redeem">
     <div class="card">
@@ -400,15 +370,13 @@
 
 <script>
 // ここに、GASの「ウェブアプリのURL」を貼り付けてください(住民用と同じもの)
-const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzFM65bEL3PBsfU8ZUgqL5v9lfUwZ8BNcdsS0yszfSs-3nf8o5jpHJ_Z7TB9gC6rcY6/exec';
+const WEB_APP_URL = 'https://script.google.com/macros/s/(ここは確認用に伏せています)/exec';
 
 let members = [];
 let log = [];
 let templates = [];
 let catalog = [];
-let redemptions = [];
 let redeemMode = 'closed';
-let nameFormRequired = false;
 let adminPassword = '';
 
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -569,7 +537,7 @@ document.getElementById('reset-confirm-btn').addEventListener('click', async () 
 });
 
 // ---- データ読み込み ----
-// 「公開情報(活動テンプレート・交換リスト・URL設定)」と「管理者データ(会員・履歴・申請)」を分けておき、
+// 「公開情報(活動テンプレート・交換リスト・URL設定)」と「管理者データ(会員・履歴)」を分けておき、
 // 操作の種類に応じて必要な方だけ読み込み直すことで、毎回すべてを読み込み直す無駄をなくす。
 // 通信が遅い・一瞬だけ失敗する場合に備えて、1回だけ自動で再試行してから諦める。
 async function withRetry_(fn) {
@@ -586,11 +554,8 @@ async function loadPublicConfig() {
     templates = pub.templates || [];
     catalog = pub.catalog || [];
     document.getElementById('resident-url').value = pub.residentUrl || '';
-    document.getElementById('name-form-url').value = pub.nameFormUrl || '';
     redeemMode = pub.redeemMode || 'closed';
-    nameFormRequired = !!pub.nameFormRequired;
     document.getElementById('redeem-mode-select').value = redeemMode;
-    document.getElementById('name-form-required').value = nameFormRequired ? '1' : '0';
     const qrValidMinutes = pub.qrValidMinutes || 360;
     document.getElementById('qr-valid-minutes').value = qrValidMinutes;
     document.getElementById('qr-valid-minutes-info').textContent =
@@ -615,11 +580,9 @@ async function loadAdminData() {
     }
     members = admin.members || [];
     log = admin.log || [];
-    redemptions = admin.redemptions || [];
     renderMemberList();
     renderNumberSelects();
     renderLog();
-    renderRequests();
     renderGrantHistory();
     updateGrantPreview();
   } catch (e) {
@@ -657,11 +620,9 @@ function renderCatalogManage() {
   });
 }
 
-// 会員の状態の表示。紙の会員(アプリにログインしない人)・氏名登録済み・(氏名が必須の場合のみ)氏名未登録
+// 会員の状態の表示。紙の会員(アプリにログインしない人)にだけ印を付ける
 function memberBadge_(m) {
-  if (m.hasLogin === false) return '<span class="name-status ok">紙の会員</span>';
-  if (m.nameRegistered) return '<span class="name-status ok">氏名登録済み</span>';
-  return nameFormRequired ? '<span class="name-status pending">氏名未登録</span>' : '';
+  return m.hasLogin === false ? '<span class="name-status ok">紙の会員</span>' : '';
 }
 function renderMemberList() {
   const el = document.getElementById('member-list');
@@ -731,37 +692,6 @@ function renderLog() {
   }).join('');
 }
 
-function renderRequests() {
-  const el = document.getElementById('requests-list');
-  const pending = redemptions.filter(r => r.status === 'pending')
-    .sort((a, b) => (a.requestedAt || '').localeCompare(b.requestedAt || ''));
-  if (pending.length === 0) { el.innerHTML = '<div class="empty">申請はありません</div>'; return; }
-  el.innerHTML = pending.map(r => `
-    <div class="req-row">
-      <span><div>No.${r.number} — ${escapeHtml(r.label)}</div><div class="list-sub">${(r.requestedAt || '').slice(0, 10)} ・ ${r.points}pt</div></span>
-      <span class="req-actions">
-        <button class="approve" data-act="approve" data-id="${r.id}">渡した</button>
-        <button class="reject" data-act="reject" data-id="${r.id}">却下</button>
-      </span>
-    </div>`).join('');
-  el.querySelectorAll('[data-act="approve"]').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      btn.disabled = true;
-      const res = await apiPost({ action: 'completeRedeemRequest', id: btn.dataset.id, passcode: adminPassword });
-      if (!res.ok) alert('処理に失敗しました。');
-      await loadAdminData();
-    });
-  });
-  el.querySelectorAll('[data-act="reject"]').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      if (!confirm('この申請を却下しますか?')) return;
-      const res = await apiPost({ action: 'rejectRedeemRequest', id: btn.dataset.id, passcode: adminPassword });
-      if (!res.ok) alert('処理に失敗しました。');
-      await loadAdminData();
-    });
-  });
-}
-
 function renderTemplates() {
   const el = document.getElementById('tmpl-list');
   if (templates.length === 0) { el.innerHTML = '<div class="empty">保存された活動はありません</div>'; return; }
@@ -804,24 +734,6 @@ document.getElementById('save-url-btn').addEventListener('click', async () => {
   }
 });
 
-// ---- 氏名登録用Googleフォームのリンク ----
-document.getElementById('save-nameform-btn').addEventListener('click', async () => {
-  const url = document.getElementById('name-form-url').value.trim();
-  const hintEl = document.getElementById('nameform-save-hint');
-  if (!url) { hintEl.textContent = 'URLを入力してください。'; return; }
-  if (!url.includes('{CODE}')) { hintEl.textContent = 'URLの中に {CODE} を含めてください。'; return; }
-  const btn = document.getElementById('save-nameform-btn');
-  btn.disabled = true;
-  try {
-    const res = await apiPost({ action: 'setNameFormUrl', url, passcode: adminPassword });
-    hintEl.textContent = res.ok ? '保存しました。' : '保存に失敗しました。';
-  } catch (e) {
-    hintEl.textContent = '通信に失敗しました。';
-  } finally {
-    btn.disabled = false;
-  }
-});
-
 // ---- QRコードの有効期限 ----
 function formatQrValidMinutes(minutes) {
   minutes = Number(minutes);
@@ -850,58 +762,6 @@ document.getElementById('save-qr-valid-minutes-btn').addEventListener('click', a
   }
 });
 
-// ---- 氏名登録の自動確認(Googleフォーム連携)用コード発行 ----
-document.getElementById('get-callback-setup-btn').addEventListener('click', async () => {
-  const btn = document.getElementById('get-callback-setup-btn');
-  const resultBox = document.getElementById('callback-setup-result');
-  const hintEl = document.getElementById('callback-setup-hint');
-  btn.disabled = true;
-  hintEl.textContent = '';
-  try {
-    const res = await apiPost({ action: 'getFormCallbackSetup', passcode: adminPassword });
-    if (!res.ok) { hintEl.textContent = '発行に失敗しました(管理者パスワードをご確認ください)。'; return; }
-    const code = [
-      'function onFormSubmit(e) {',
-      "  var itemResponses = e.response.getItemResponses();",
-      "  var number = '';",
-      '  for (var i = 0; i < itemResponses.length; i++) {',
-      "    if (itemResponses[i].getItem().getTitle() === '会員番号') {",
-      '      number = itemResponses[i].getResponse();',
-      '    }',
-      '  }',
-      '  if (!number) return;',
-      '  var payload = {',
-      "    action: 'markNameRegistered',",
-      '    number: number,',
-      "    secret: '" + res.secret + "'",
-      '  };',
-      '  UrlFetchApp.fetch(' + JSON.stringify(res.webAppUrl) + ', {',
-      "    method: 'post',",
-      "    contentType: 'text/plain;charset=utf-8',",
-      '    payload: JSON.stringify(payload),',
-      '    muteHttpExceptions: true',
-      '  });',
-      '}'
-    ].join('\n');
-    document.getElementById('callback-setup-code').value = code;
-    resultBox.style.display = 'block';
-  } catch (e) {
-    hintEl.textContent = '通信に失敗しました。';
-  } finally {
-    btn.disabled = false;
-  }
-});
-document.getElementById('copy-callback-code-btn').addEventListener('click', () => {
-  const ta = document.getElementById('callback-setup-code');
-  ta.select();
-  try {
-    navigator.clipboard.writeText(ta.value);
-    document.getElementById('callback-setup-hint').textContent = 'コピーしました。';
-  } catch (e) {
-    document.execCommand('copy');
-  }
-});
-
 // ---- QR ----
 let currentQrCanvas = null;
 async function issueAndShowQr(label, points) {
@@ -923,6 +783,9 @@ async function issueAndShowQr(label, points) {
     setTimeout(() => { currentQrCanvas = preview.querySelector('canvas'); }, 50);
     document.getElementById('print-area').style.display = 'block';
     document.getElementById('qr-action-buttons').style.display = 'flex';
+    currentQrToken = res.token;
+    document.getElementById('end-qr-btn').style.display = 'block';
+    setNotice_(document.getElementById('qr-end-notice'), '', false);
     if (!templates.some(t => t.label === label && Number(t.points) === Number(points))) {
       await apiPost({ action: 'addTemplate', label, points, passcode: adminPassword });
       await loadPublicConfig();
@@ -931,6 +794,42 @@ async function issueAndShowQr(label, points) {
     if (btn) btn.disabled = false;
   }
 }
+let currentQrToken = '';
+function hideShownQr_() {
+  document.getElementById('print-area').style.display = 'none';
+  document.getElementById('qr-action-buttons').style.display = 'none';
+  document.getElementById('end-qr-btn').style.display = 'none';
+  document.getElementById('qr-preview').innerHTML = '';
+  currentQrToken = '';
+}
+document.getElementById('end-qr-btn').addEventListener('click', async () => {
+  if (!currentQrToken) return;
+  const btn = document.getElementById('end-qr-btn');
+  const notice = document.getElementById('qr-end-notice');
+  btn.disabled = true;
+  try {
+    const res = await apiPost({ action: 'endQrTokens', token: currentQrToken, passcode: adminPassword });
+    if (!res.ok) { setNotice_(notice, '終了できませんでした。もう一度お試しください。', false); return; }
+    hideShownQr_();
+    setNotice_(notice, 'このQRコードを終了しました。これ以降は読み取っても記録されません。', true);
+  } catch (e) {
+    setNotice_(notice, '通信できませんでした。もう一度お試しください。', false);
+  } finally { btn.disabled = false; }
+});
+document.getElementById('end-all-qr-btn').addEventListener('click', async () => {
+  if (!confirm('発行中のQRコードを、すべて終了します。よろしいですか?')) return;
+  const btn = document.getElementById('end-all-qr-btn');
+  const notice = document.getElementById('qr-end-all-notice');
+  btn.disabled = true;
+  try {
+    const res = await apiPost({ action: 'endQrTokens', all: true, passcode: adminPassword });
+    if (!res.ok) { setNotice_(notice, '終了できませんでした。もう一度お試しください。', false); return; }
+    hideShownQr_();
+    setNotice_(notice, res.ended ? `${res.ended}件のQRコードを終了しました。` : '発行中のQRコードはありませんでした。', true);
+  } catch (e) {
+    setNotice_(notice, '通信できませんでした。もう一度お試しください。', false);
+  } finally { btn.disabled = false; }
+});
 document.getElementById('make-qr-btn').addEventListener('click', () => {
   const label = document.getElementById('qr-label').value.trim();
   const points = parseInt(document.getElementById('qr-points').value, 10);
@@ -1033,8 +932,7 @@ document.getElementById('redeem-confirm-btn').addEventListener('click', async ()
 // ---- 景品交換の受付方式 ----
 const REDEEM_MODE_TEXT = {
   closed: '現在は「受付しない」です。住民は交換リストを見るだけです。',
-  inperson: '現在は「対面で交換」です。住民は、自分のスマホで景品を選んで「交換を確定する」を押すと、その場で交換が完了します。交換の場が終わったら「受付しない」に戻してください。',
-  request: '現在は「申請方式」です。住民が申請した交換は「交換申請」タブに届きます。'
+  inperson: '現在は「対面で交換」です。住民は、自分のスマホで景品を選んで「交換を確定する」を押すと、その場で交換が完了します。交換の場が終わったら「受付しない」に戻してください。'
 };
 document.getElementById('save-redeem-mode-btn').addEventListener('click', async () => {
   const mode = document.getElementById('redeem-mode-select').value;
@@ -1045,35 +943,10 @@ document.getElementById('save-redeem-mode-btn').addEventListener('click', async 
     const res = await apiPost({ action: 'setRedeemMode', mode, passcode: adminPassword });
     if (res.ok) {
       redeemMode = mode;
-      hint.textContent = '保存しました。' + REDEEM_MODE_TEXT[mode];
+        hint.textContent = '保存しました。' + REDEEM_MODE_TEXT[mode];
       hint.className = 'hint';
     } else {
       hint.textContent = '保存に失敗しました。' + (res.error === 'password' ? '(管理者パスワードをご確認ください)' : '');
-      hint.className = 'hint error';
-    }
-  } catch (e) {
-    hint.textContent = '通信に失敗しました。';
-    hint.className = 'hint error';
-  } finally {
-    btn.disabled = false;
-  }
-});
-
-// ---- 氏名登録の必須/任意 ----
-document.getElementById('save-name-required-btn').addEventListener('click', async () => {
-  const required = document.getElementById('name-form-required').value === '1';
-  const hint = document.getElementById('name-required-hint');
-  const btn = document.getElementById('save-name-required-btn');
-  btn.disabled = true;
-  try {
-    const res = await apiPost({ action: 'setNameFormRequired', required, passcode: adminPassword });
-    if (res.ok) {
-      nameFormRequired = required;
-      hint.textContent = required ? '保存しました。氏名登録は「必須」です。' : '保存しました。氏名登録は「任意」です。';
-      hint.className = 'hint';
-      renderMemberList();
-    } else {
-      hint.textContent = '保存に失敗しました。';
       hint.className = 'hint error';
     }
   } catch (e) {
